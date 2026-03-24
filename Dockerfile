@@ -1,25 +1,14 @@
-#  Build the application 
-FROM maven:3.9-eclipse-temurin-17 AS build
-WORKDIR /app
-
-# 1. Copy only the pom.xml to download dependencies 
-COPY pom.xml .
-RUN mvn dependency:go-offline -B
-
-# 2. Copy the source code and build the application
-COPY src ./src
-RUN mvn clean package -DskipTests
-
-#  Create the runtime image
+# Use a slim, secure Java 17 Runtime
 FROM eclipse-temurin:17-jre-jammy
-WORKDIR /app
 
-#  Create a non-root user for security
+#  Security
 RUN addgroup --system spring && adduser --system spring --ingroup spring
 USER spring:spring
 
-#  Copy the JAR from the build stage
-COPY --from=build /app/target/*.jar app.jar
+WORKDIR /app
 
-#  Optimize JVM settings for container environments
+#  Copy the artifact 
+COPY target/*.jar app.jar
+
+# 3. Optimized JVM settings for containers
 ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
