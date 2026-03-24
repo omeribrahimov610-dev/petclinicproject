@@ -11,6 +11,7 @@ variables:
 stages:
   - check
   - build
+  - test
   - sonarscan
   - push
   - dockerize
@@ -31,6 +32,26 @@ build-job:
     paths:
       - target/
     expire_in: 1 week
+
+dependency_scan:
+  stage: test
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/docker-dependency-check:latest
+    entrypoint: [""]
+  script:
+    - >
+      /usr/share/dependency-check/bin/dependency-check.sh 
+      --scan "./" 
+      --format ALL 
+      --project "$CI_PROJECT_NAME" 
+      --failOnCVSS 7 
+      --nvdApiKey "$NVD_API_KEY"
+      --nvdApiDelay 4000
+  artifacts:
+    when: always
+    paths:
+      - "dependency-check-report.json"  
+  allow_failure: true        
 
 sonarqube-check:
   stage: sonarscan
