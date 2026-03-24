@@ -88,6 +88,5 @@ dockerize:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"$DOCKER_USER\",\"password\":\"$DOCKER_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$DOCKER_USER/$IMAGE_NAME:$TAG" --destination "$DOCKER_USER/$IMAGE_NAME:latest"
-  only:
-    - main
+
 
