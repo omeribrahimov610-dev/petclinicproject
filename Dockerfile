@@ -1,14 +1,9 @@
-# Use a slim, secure Java 17 Runtime
-FROM eclipse-temurin:17-jre-jammy
+FROM openjdk:8-jre-alpine
 
-#  Security
-RUN addgroup --system spring && adduser --system spring --ingroup spring
-USER spring:spring
+EXPOSE 8080
 
-WORKDIR /app
+# copy jar into image
+COPY target/*.war /usr/bin/spring-petclinic.war
 
-#  Copy the artifact 
-COPY target/*.jar app.jar
-
-# 3. Optimized JVM settings for containers
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+# run application with this command line 
+ENTRYPOINT ["java","-jar","/usr/bin/spring-petclinic.war","--server.port=8080"]
