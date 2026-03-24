@@ -1,10 +1,25 @@
-# Alpine Linux with OpenJDK JRE
-FROM openjdk:8-jre-alpine
+#  Build the application 
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
 
-EXPOSE 8080
+# 1. Copy only the pom.xml to download dependencies 
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
 
-# copy jar into image
-COPY target/*.war /usr/bin/spring-petclinic.war
+# 2. Copy the source code and build the application
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-# run application with this command line 
-ENTRYPOINT ["java","-jar","/usr/bin/spring-petclinic.war","--server.port=8080"]
+#  Create the runtime image
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+
+#  Create a non-root user for security
+RUN addgroup --system spring && adduser --system spring --ingroup spring
+USER spring:spring
+
+#  Copy the JAR from the build stage
+COPY --from=build /app/target/*.jar app.jar
+
+#  Optimize JVM settings for container environments
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
