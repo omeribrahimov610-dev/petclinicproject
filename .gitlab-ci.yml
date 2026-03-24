@@ -90,5 +90,5 @@ dockerize:
     - /kaniko/executor \
         --context "$CI_PROJECT_DIR" \
         --dockerfile "$CI_PROJECT_DIR/Dockerfile" \
-        --destination "$USERNAME/$IMAGE_NAME:$TAG" \
-        --destination "$USERNAME/$IMAGE_NAME:latest"
+        --destination "$DOCKER_USER/$IMAGE_NAME:$TAG" \
+        --destination "$DOCKER_USER/$IMAGE_NAME:latest"
