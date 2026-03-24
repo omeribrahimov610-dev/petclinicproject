@@ -22,7 +22,7 @@ check-version:
   script:
     - mvn --version
 
-build-job:
+.build-job:
   stage: build
   script:
     - echo "Building the WAR file"
@@ -33,7 +33,7 @@ build-job:
       - target/
     expire_in: 1 week
 
-push-to-nexus:
+.push-to-nexus:
   stage: push
   script:
     - mvn $M2_EXTRA_OPTIONS deploy
