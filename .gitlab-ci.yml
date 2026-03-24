@@ -92,3 +92,4 @@ dockerize:
         --dockerfile "$CI_PROJECT_DIR/Dockerfile" \
         --destination "$DOCKER_USER/$IMAGE_NAME:$TAG" \
         --destination "$DOCKER_USER/$IMAGE_NAME:latest"
+
