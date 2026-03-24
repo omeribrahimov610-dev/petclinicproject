@@ -47,11 +47,12 @@ dependency_scan:
       --failOnCVSS 7 
       --nvdApiKey "$NVD_API_KEY"
       --nvdApiDelay 4000
+      --disableMavenInstall
+      --noupdate
   artifacts:
     when: always
     paths:
-      - "dependency-check-report.json"  
-  allow_failure: true        
+      - "dependency-check-report.html"     
 
 sonarqube-check:
   stage: sonarscan
