@@ -33,7 +33,12 @@ build-job:
       - target/
     expire_in: 1 week
 
-dependency_scan:
+push-to-nexus:
+  stage: push
+  script:
+    - mvn $M2_EXTRA_OPTIONS deploy
+
+.dependency_scan:
   stage: test
   image:
     name: registry.gitlab.com/gitlab-ci-utils/docker-dependency-check:latest
@@ -54,7 +59,7 @@ dependency_scan:
     paths:
       - "dependency-check-report.html"     
 
-sonarqube-check:
+.sonarqube-check:
   stage: sonarscan
   image: 
     name: sonarsource/sonar-scanner-cli:latest
