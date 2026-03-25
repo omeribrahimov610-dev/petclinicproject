@@ -1,25 +1,30 @@
 default:
   image: maven:3.8.2-openjdk-11
 
+
 variables:
   M2_EXTRA_OPTIONS: "-s .m2/settings.xml"
   IMAGE_NAME: spring-petclinic
   TAG: $CI_COMMIT_SHA
-  
+
+ 
+
 stages:
   - check
   - build
-# - test        
-# - sonarscan   
-# - push        
+  - test
+  - sonarscan
+  - push
   - dockerize
   - deploy
   - dast
+
 
 check-version:
   stage: check
   script:
     - mvn --version
+
 
 build-job:
   stage: build
@@ -32,16 +37,60 @@ build-job:
       - target/*.war
     expire_in: 30 days
 
+   
 
 .push-to-nexus:
-  stage: build 
+  stage: push
   script:
     - mvn $M2_EXTRA_OPTIONS deploy
 
+
+
 .dependency_scan:
-  stage: build
+  stage: test
+  image:
+
+    name: registry.gitlab.com/gitlab-ci-utils/docker-dependency-check:latest
+    entrypoint: [""]
   script:
-    - echo "Hidden job"
+    - >
+      /usr/share/dependency-check/bin/dependency-check.sh
+      --scan "./"
+      --format ALL
+      --project "$CI_PROJECT_NAME"
+      --failOnCVSS 7
+      --nvdApiKey "$NVD_API_KEY"
+      --nvdApiDelay 4000
+      --disableMavenInstall
+      --noupdate
+  artifacts:
+    when: always
+    paths:
+      - "dependency-check-report.html"    
+
+
+
+.sonarqube-check:
+  stage: sonarscan
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+
+  dependencies:
+    - build-job  
+
+  script:
+    - sonar-scanner -Dsonar.java.binaries=target/classes
+  allow_failure: true
+  only:
+    - master
 
 dockerize:
   stage: dockerize
@@ -49,9 +98,11 @@ dockerize:
     name: gcr.io/kaniko-project/executor:v1.9.0-debug
     entrypoint: [""]
   script:
+    - ls -R .
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"$DOCKER_USER\",\"password\":\"$DOCKER_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$DOCKER_USER/$IMAGE_NAME:$TAG" --destination "$DOCKER_USER/$IMAGE_NAME:latest"
+
 
 deploy:
   stage: deploy
@@ -60,7 +111,7 @@ deploy:
     entrypoint: [""]
   script:
     - mkdir -p ~/.kube
-    - echo "$KUBE_CONFIG" > ~/.kube/config
+    - cp "$KUBE_CONFIG" ~/.kube/config
     - chmod 600 ~/.kube/config
     - helm upgrade --install petclinic petclinic-chart/
   only:
@@ -68,17 +119,19 @@ deploy:
   tags:
     - omeribrahim
 
+
+
 zap-baseline:
   stage: dast
-  image: 
-    name: ghcr.io/zaproxy/zaproxy:stable
+  image:
+    name: openscan/zap:2.16.1
     entrypoint: [""]
   variables:
-    ZAP_AUTH_HEADER: "" 
+    ZAP_AUTH_HEADER: ""
   script:
     - mkdir -p /zap/wrk
-    - zap-baseline.py -t http://13.50.106.34:30624 -J zap-output.json || true
-    - cp /zap/wrk/zap-output.json . || true
+    - zap-baseline.py -t http://13.50.106.34:30624 -g gen.conf -J zap-output.json || true
+    - cp /zap/wrk/zap-output.json .
   artifacts:
     paths:
       - zap-output.json
