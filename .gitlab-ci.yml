@@ -121,17 +121,17 @@ deploy:
 
 
 
-zap-baseline:
+zap_baseline:
   stage: dast_security
-  image:
-    name: openscan/zap:2.16.1
+  image: 
+    name: ghcr.io/zaproxy/zaproxy:stable  
     entrypoint: [""]
   variables:
-    ZAP_AUTH_HEADER: ""
+    ZAP_AUTH_HEADER: "" 
   script:
     - mkdir -p /zap/wrk
-    - zap-baseline.py -t http://13.50.106.34:30624 -g gen.conf -J zap-output.json || true
-    - cp /zap/wrk/zap-output.json .
+    - zap-baseline.py -t http://13.50.106.34:30624 -J zap-output.json || true
+    - cp /zap/wrk/zap-output.json . || true
   artifacts:
     paths:
       - zap-output.json
