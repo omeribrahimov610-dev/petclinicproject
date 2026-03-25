@@ -17,7 +17,7 @@ stages:
   - push
   - dockerize
   - deploy
-  - dast
+  - dast_security
 
 
 check-version:
@@ -122,7 +122,7 @@ deploy:
 
 
 zap-baseline:
-  stage: dast
+  stage: dast_security
   image:
     name: openscan/zap:2.16.1
     entrypoint: [""]
