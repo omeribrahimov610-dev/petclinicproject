@@ -81,12 +81,26 @@ dockerize:
   image:
     name: gcr.io/kaniko-project/executor:v1.9.0-debug
     entrypoint: [""]
-  dependencies:
-    - build-job
-  # ---------------------
   script:
     - ls -R .
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"$DOCKER_USER\",\"password\":\"$DOCKER_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$DOCKER_USER/$IMAGE_NAME:$TAG" --destination "$DOCKER_USER/$IMAGE_NAME:latest"
+
+deploy:
+  stage: deploy
+  image:
+    name: alpine/helm:3.14.0
+    entrypoint: [""]
+  script:
+    - mkdir -p ~/.kube
+    - cp "$KUBE_CONFIG" ~/.kube/config
+    - chmod 600 ~/.kube/config
+    - helm upgrade --install petclinic petclinic-chart/
+  only:
+    - master
+  tags:
+    - omeribrahim
+
+
 
