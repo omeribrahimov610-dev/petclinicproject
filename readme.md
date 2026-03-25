@@ -1,24 +1,6 @@
 # End to End Gitlab Pipeline with Spring PetClinic Sample Application 
 
-## Follow my GitLab Video Series
-```
-https://youtube.com/playlist?list=PL8klaCXyIuQ46vZOchy-fSregRq1YdPBF
-```
-## Youtube Video URL for this End to End Demo
-```
-https://youtu.be/6i1t7JcEOds
-```
 
-## Pre-Requisites
-```
-DigitalOcean Account: Get free 125 USD DigitalOcean cloud credits to try Kubernetes for 60 days. Sign up using this link: https://m.do.co/c/150b2fde3db0
-Install Kubectl on Windows: https://youtu.be/G9MmLUsBd3g
-Install Helm on Windows: https://youtu.be/ZKAlKoqlWac
-Deploy Nexus on DigitalOcean: https://youtu.be/PzDnj_SGAQM
-Deploy SonarQube on DigitalOcean: https://youtu.be/A0L1krD5l3c
-Creating Kubernetes Cluster on DigitalOcean: https://youtu.be/_soteDvxaAk
-GitLab Account: https://youtu.be/uqTqOwfosbw
-```
 
 ## Understanding the Spring Petclinic application with a few diagrams
 <a href="https://speakerdeck.com/michaelisvy/spring-petclinic-sample-application">See the presentation here</a>
@@ -29,7 +11,7 @@ git clone https://github.com/spring-projects/spring-petclinic.git
 cd spring-petclinic
 mvn package
 java -jar target/*.jar
-```
+
 You can then access petclinic here: http://localhost:8080/
 
 <img width="1042" alt="petclinic-screenshot" src="https://cloud.githubusercontent.com/assets/838318/19727082/2aee6d6c-9b8e-11e6-81fe-e889a5ddfded.png">
@@ -92,12 +74,12 @@ sonar.java.libraries=target/classes
 
 ## Building a Container
 ```
-docker build -t kunchalavikram/spring-petclinic:latest .
+docker build -t yourrepo/spring-petclinic:latest .
 ```
 
 ## Running as a Container
 ```
-docker run -d -p 80:8080 --name web kunchalavikram/spring-petclinic:latest
+docker run -d -p 80:8080 --name web yourrepo/spring-petclinic:latest
 ```
 
 ## Gitlab Runner Registration
@@ -119,23 +101,16 @@ https://github.com/GoogleContainerTools/kaniko/blob/main/examples/pod.yaml
 https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#log-in-to-docker
 https://gitlab.com/guided-explorations/containers/kaniko-docker-build
 ```
-Set below variables in project settings to push to dockerhub
-```
-CI_REGISTRY: https://index.docker.io/v1/
-CI_REGISTRY_IMAGE: docker.io/youruser/yourrepo
-CI_REGISTRY_PASSWORD: yourpassword
-CI_REGISTRY_USER: Yourdockeruserid
-```
-```
+
 dockerize:
   stage: dockerize
-  image:
+ image:
     name: gcr.io/kaniko-project/executor:v1.9.0-debug
     entrypoint: [""]
   script:
     - mkdir -p /kaniko/.docker
-    - echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor --context "${CI_PROJECT_DIR}" --destination "$USERNAME/$IMAGE_NAME:$TAG"
+    - echo "{\"auths\":{\"https://index.docker.io/v1/\":{\"username\":\"$DOCKER_USER\",\"password\":\"$DOCKER_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR"
 
 ```
 ## Install SonarQube
@@ -191,14 +166,7 @@ COPY target/*.war /usr/bin/spring-petclinic.war
 ENTRYPOINT ["java","-jar","/usr/bin/spring-petclinic.war","--server.port=8080"]
 ```
 
-## Dockerfile to build custom image with helm and kubectl cli tools
-Image available in Dockerhub as: kunchalavikram/kubectl_helm_cli:latest
-```
-FROM alpine/helm
-RUN curl -LO https://dl.k8s.io/release/v1.25.0/bin/linux/amd64/kubectl \
-    && mv kubectl /bin/kubectl \
-    && chmod a+x /bin/kubectl
- ```
+
 ## Kubernetes Deployment & Service files
 ```
 apiVersion: apps/v1
@@ -219,7 +187,7 @@ spec:
     spec:
       containers:
       - name: petclinic
-        image: kunchalavikram/spring-petclinic:latest
+        image: omeribrahim/spring-petclinic:latest
         ports:
         - containerPort: 8080
 ---
@@ -243,5 +211,4 @@ Maven settings xml: https://maven.apache.org/settings.html#servers
 Sonarscan for Gitlab: https://docs.sonarqube.org/8.5/analysis/gitlab-cicd/
 ```
 
-## Author
-- Vikram K (www.youtube.com/c/devopsmadeeasy)
+
