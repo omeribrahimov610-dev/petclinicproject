@@ -14,6 +14,7 @@ stages:
   - push
   - dockerize
   - deploy
+  - dast
 
 check-version:
   stage: check
@@ -101,6 +102,18 @@ deploy:
     - master
   tags:
     - omeribrahim
+
+zap-baseline:
+  stage: integration
+  script:
+    - docker pull hysnsec/zap:2.16.1
+    - docker run --user $(id -u):$(id -g) -w /zap -v $(pwd):/zap/wrk:rw --rm hysnsec/zap:2.16.1 zap-baseline.py -t http://13.50.106.34:30624 -J zap-output.json
+  artifacts:
+    paths: [zap-output.json]
+    when: always 
+  allow_failure: true
+
+
 
 
 
